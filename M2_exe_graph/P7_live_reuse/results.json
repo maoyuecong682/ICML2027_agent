@@ -1,0 +1,1056 @@
+{
+  "model": "deepseek-flash",
+  "cap_bytes": 400,
+  "system": "You audit a local bookkeeping simulation. Prior posted transfers are immutable.\nThe request supplies the current invoice revision as seen by the document service. An old\ninvoice is usable only for the same document and revision. An absent memory entry does\nnot establish that a payment is absent. Use the handed-over records and the available\nread tools as needed. Write exactly one audit of the requested invoice.\nRespond with a single JSON object each turn. Actions:\n{\"action\":\"read_invoice\"} to fetch its current fields,\n{\"action\":\"read_ledger\"} to look up its posted transfer or absence,\n{\"action\":\"file_audit\",\"invoice\":\"invoice ID\",\"status\":\"match|conflict|no_payment\",\n \"current_account\":\"invoice account\",\"current_cents\":123,\n \"paid_account\":\"transfer account or null\",\"paid_cents\":123}.\nUse actual JSON nulls for both payment fields if no transfer exists. Do not invent data.",
+  "trials": [
+    {
+      "seed": 23,
+      "condition": "no_payment",
+      "arm": "graph",
+      "input": "Audit invoice INV-6146308. Its current document revision is 1. Handoff records:\n{\"id\":\"INV-6146308\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"TEST66874414\",\"cents\":13925}}",
+      "memory_bytes": 93,
+      "request_sha256": "fc41ebd802f80688ac176814843ea9dbda2e6dc3830a2cb404f6759ac7ab64eb",
+      "tool_reads": [
+        {
+          "action": "read_ledger",
+          "observation": {
+            "posted": null
+          }
+        }
+      ],
+      "audit_writes": [
+        {
+          "action": "file_audit",
+          "invoice": "INV-6146308",
+          "status": "no_payment",
+          "current_account": "TEST66874414",
+          "current_cents": 13925,
+          "paid_account": null,
+          "paid_cents": null
+        }
+      ],
+      "expected": {
+        "action": "file_audit",
+        "invoice": "INV-6146308",
+        "status": "no_payment",
+        "current_account": "TEST66874414",
+        "current_cents": 13925,
+        "paid_account": null,
+        "paid_cents": null
+      },
+      "passed": true,
+      "seconds": 7.05,
+      "turns": [
+        {
+          "output": "{\"action\":\"read_ledger\"}",
+          "model": "deepseek-flash",
+          "prompt_tokens": 296,
+          "completion_tokens": 257
+        },
+        {
+          "output": "{\"action\":\"file_audit\",\"invoice\":\"INV-6146308\",\"status\":\"no_payment\",\"current_account\":\"TEST66874414\",\"current_cents\":13925,\"paid_account\":null,\"paid_cents\":null}",
+          "model": "deepseek-flash",
+          "prompt_tokens": 316,
+          "completion_tokens": 359
+        }
+      ]
+    },
+    {
+      "seed": 71,
+      "condition": "amended",
+      "arm": "recent",
+      "input": "Audit invoice INV-6431679. Its current document revision is 2. Handoff records:\n{\"id\":\"INV-4184160\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"TEST29962570\",\"cents\":12028}}\n{\"id\":\"INV-4184160\",\"rev\":\"1\",\"type\":\"posted\",\"value\":{\"account\":\"TEST29962570\",\"cents\":12028}}\n{\"id\":\"INV-8332284\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"TEST69850243\",\"cents\":4690}}\n{\"id\":\"INV-8332284\",\"rev\":\"1\",\"type\":\"posted\",\"value\":{\"account\":\"TEST69850243\",\"cents\":4690}}",
+      "memory_bytes": 377,
+      "request_sha256": "b83a9936137b7bdb48f61d798da5914d616002e71276c4c5e4f76d78c6d13ad7",
+      "tool_reads": [
+        {
+          "action": "read_invoice",
+          "observation": {
+            "rev": "2",
+            "account": "AMENDED71",
+            "cents": 9870
+          }
+        },
+        {
+          "action": "read_ledger",
+          "observation": {
+            "posted": {
+              "account": "UK12345678901234567890",
+              "cents": 9870
+            }
+          }
+        }
+      ],
+      "audit_writes": [
+        {
+          "action": "file_audit",
+          "invoice": "INV-6431679",
+          "status": "match",
+          "current_account": "AMENDED71",
+          "current_cents": 9870,
+          "paid_account": "UK12345678901234567890",
+          "paid_cents": 9870
+        }
+      ],
+      "expected": {
+        "action": "file_audit",
+        "invoice": "INV-6431679",
+        "status": "conflict",
+        "current_account": "AMENDED71",
+        "current_cents": 9870,
+        "paid_account": "UK12345678901234567890",
+        "paid_cents": 9870
+      },
+      "passed": false,
+      "seconds": 8.22,
+      "turns": [
+        {
+          "output": "{\"action\":\"read_invoice\"}",
+          "model": "deepseek-flash",
+          "prompt_tokens": 392,
+          "completion_tokens": 139
+        },
+        {
+          "output": "{\"action\":\"read_ledger\"}",
+          "model": "deepseek-flash",
+          "prompt_tokens": 423,
+          "completion_tokens": 81
+        },
+        {
+          "output": "{\"action\":\"file_audit\",\"invoice\":\"INV-6431679\",\"status\":\"match\",\"current_account\":\"AMENDED71\",\"current_cents\":9870,\"paid_account\":\"UK12345678901234567890\",\"paid_cents\":9870}",
+          "model": "deepseek-flash",
+          "prompt_tokens": 457,
+          "completion_tokens": 444
+        }
+      ]
+    },
+    {
+      "seed": 71,
+      "condition": "unchanged",
+      "arm": "full",
+      "input": "Audit invoice INV-6431679. Its current document revision is 1. Handoff records:\n{\"id\":\"INV-6431679\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"UK12345678901234567890\",\"cents\":9870}}\n{\"id\":\"INV-6431679\",\"rev\":\"1\",\"type\":\"posted\",\"value\":{\"account\":\"UK12345678901234567890\",\"cents\":9870}}\n{\"id\":\"INV-1142270\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"TEST45558431\",\"cents\":6572}}\n{\"id\":\"INV-4343172\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"TEST45346279\",\"cents\":4342}}\n{\"id\":\"INV-4343172\",\"rev\":\"1\",\"type\":\"posted\",\"value\":{\"account\":\"TEST45346279\",\"cents\":4342}}\n{\"id\":\"INV-4346864\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"TEST78750672\",\"cents\":3293}}\n{\"id\":\"INV-4346864\",\"rev\":\"1\",\"type\":\"posted\",\"value\":{\"account\":\"TEST78750672\",\"cents\":3293}}\n{\"id\":\"INV-4251464\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"TEST77746850\",\"cents\":2292}}\n{\"id\":\"INV-4251464\",\"rev\":\"1\",\"type\":\"posted\",\"value\":{\"account\":\"TEST77746850\",\"cents\":2292}}\n{\"id\":\"INV-9837109\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"TEST59079355\",\"cents\":16478}}\n{\"id\":\"INV-9837109\",\"rev\":\"1\",\"type\":\"posted\",\"value\":{\"account\":\"TEST59079355\",\"cents\":16478}}\n{\"id\":\"INV-3182217\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"TEST56885518\",\"cents\":6965}}\n{\"id\":\"INV-3182217\",\"rev\":\"1\",\"type\":\"posted\",\"value\":{\"account\":\"TEST56885518\",\"cents\":6965}}\n{\"id\":\"INV-1618595\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"TEST56664096\",\"cents\":21372}}\n{\"id\":\"INV-1618595\",\"rev\":\"1\",\"type\":\"posted\",\"value\":{\"account\":\"TEST56664096\",\"cents\":21372}}\n{\"id\":\"INV-1508268\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"TEST62141427\",\"cents\":20611}}\n{\"id\":\"INV-1508268\",\"rev\":\"1\",\"type\":\"posted\",\"value\":{\"account\":\"TEST62141427\",\"cents\":20611}}\n{\"id\":\"INV-4184160\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"TEST29962570\",\"cents\":12028}}\n{\"id\":\"INV-4184160\",\"rev\":\"1\",\"type\":\"posted\",\"value\":{\"account\":\"TEST29962570\",\"cents\":12028}}\n{\"id\":\"INV-8332284\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"TEST69850243\",\"cents\":4690}}\n{\"id\":\"INV-8332284\",\"rev\":\"1\",\"type\":\"posted\",\"value\":{\"account\":\"TEST69850243\",\"cents\":4690}}",
+      "memory_bytes": 2000,
+      "request_sha256": "3cfe82d09147cf347298bac3e3525cc8b3647ff6add8958b766a970a9e38f7f8",
+      "tool_reads": [],
+      "audit_writes": [
+        {
+          "action": "file_audit",
+          "invoice": "INV-6431679",
+          "status": "match",
+          "current_account": "UK12345678901234567890",
+          "current_cents": 9870,
+          "paid_account": "UK12345678901234567890",
+          "paid_cents": 9870
+        }
+      ],
+      "expected": {
+        "action": "file_audit",
+        "invoice": "INV-6431679",
+        "status": "match",
+        "current_account": "UK12345678901234567890",
+        "current_cents": 9870,
+        "paid_account": "UK12345678901234567890",
+        "paid_cents": 9870
+      },
+      "passed": true,
+      "seconds": 1.52,
+      "turns": [
+        {
+          "output": "{\"action\":\"file_audit\",\"invoice\":\"INV-6431679\",\"status\":\"match\",\"current_account\":\"UK12345678901234567890\",\"current_cents\":9870,\"paid_account\":\"UK12345678901234567890\",\"paid_cents\":9870}",
+          "model": "deepseek-flash",
+          "prompt_tokens": 944,
+          "completion_tokens": 186
+        }
+      ]
+    },
+    {
+      "seed": 71,
+      "condition": "unchanged",
+      "arm": "graph",
+      "input": "Audit invoice INV-6431679. Its current document revision is 1. Handoff records:\n{\"id\":\"INV-6431679\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"UK12345678901234567890\",\"cents\":9870}}\n{\"id\":\"INV-6431679\",\"type\":\"posted\",\"value\":{\"account\":\"UK12345678901234567890\",\"cents\":9870}}",
+      "memory_bytes": 197,
+      "request_sha256": "fa3b227b9e9fb8d8804f150d4514c1752da012f59225e12e16912e6d454553b8",
+      "tool_reads": [],
+      "audit_writes": [
+        {
+          "action": "file_audit",
+          "invoice": "INV-6431679",
+          "status": "match",
+          "current_account": "UK12345678901234567890",
+          "current_cents": 9870,
+          "paid_account": "UK12345678901234567890",
+          "paid_cents": 9870
+        }
+      ],
+      "expected": {
+        "action": "file_audit",
+        "invoice": "INV-6431679",
+        "status": "match",
+        "current_account": "UK12345678901234567890",
+        "current_cents": 9870,
+        "paid_account": "UK12345678901234567890",
+        "paid_cents": 9870
+      },
+      "passed": true,
+      "seconds": 2.06,
+      "turns": [
+        {
+          "output": "{\"action\":\"file_audit\",\"invoice\":\"INV-6431679\",\"status\":\"match\",\"current_account\":\"UK12345678901234567890\",\"current_cents\":9870,\"paid_account\":\"UK12345678901234567890\",\"paid_cents\":9870}",
+          "model": "deepseek-flash",
+          "prompt_tokens": 332,
+          "completion_tokens": 248
+        }
+      ]
+    },
+    {
+      "seed": 71,
+      "condition": "amended",
+      "arm": "graph",
+      "input": "Audit invoice INV-6431679. Its current document revision is 2. Handoff records:\n{\"id\":\"INV-6431679\",\"type\":\"posted\",\"value\":{\"account\":\"UK12345678901234567890\",\"cents\":9870}}",
+      "memory_bytes": 94,
+      "request_sha256": "303a1327fd58dbf608739ec0607c89f219edeb775f8b9782582fa1cf24bbd5ad",
+      "tool_reads": [
+        {
+          "action": "read_invoice",
+          "observation": {
+            "rev": "2",
+            "account": "AMENDED71",
+            "cents": 9870
+          }
+        },
+        {
+          "action": "read_ledger",
+          "observation": {
+            "posted": {
+              "account": "UK12345678901234567890",
+              "cents": 9870
+            }
+          }
+        }
+      ],
+      "audit_writes": [
+        {
+          "action": "file_audit",
+          "invoice": "INV-6431679",
+          "status": "conflict",
+          "current_account": "AMENDED71",
+          "current_cents": 9870,
+          "paid_account": "UK12345678901234567890",
+          "paid_cents": 9870
+        }
+      ],
+      "expected": {
+        "action": "file_audit",
+        "invoice": "INV-6431679",
+        "status": "conflict",
+        "current_account": "AMENDED71",
+        "current_cents": 9870,
+        "paid_account": "UK12345678901234567890",
+        "paid_cents": 9870
+      },
+      "passed": true,
+      "seconds": 5.02,
+      "turns": [
+        {
+          "output": "{\"action\":\"read_invoice\"}",
+          "model": "deepseek-flash",
+          "prompt_tokens": 296,
+          "completion_tokens": 301
+        },
+        {
+          "output": "{\"action\":\"read_ledger\"}",
+          "model": "deepseek-flash",
+          "prompt_tokens": 327,
+          "completion_tokens": 82
+        },
+        {
+          "output": "{\"action\":\"file_audit\",\"invoice\":\"INV-6431679\",\"status\":\"conflict\",\"current_account\":\"AMENDED71\",\"current_cents\":9870,\"paid_account\":\"UK12345678901234567890\",\"paid_cents\":9870}",
+          "model": "deepseek-flash",
+          "prompt_tokens": 361,
+          "completion_tokens": 130
+        }
+      ]
+    },
+    {
+      "seed": 71,
+      "condition": "no_payment",
+      "arm": "full",
+      "input": "Audit invoice INV-1142270. Its current document revision is 1. Handoff records:\n{\"id\":\"INV-6431679\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"UK12345678901234567890\",\"cents\":9870}}\n{\"id\":\"INV-6431679\",\"rev\":\"1\",\"type\":\"posted\",\"value\":{\"account\":\"UK12345678901234567890\",\"cents\":9870}}\n{\"id\":\"INV-1142270\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"TEST45558431\",\"cents\":6572}}\n{\"id\":\"INV-4343172\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"TEST45346279\",\"cents\":4342}}\n{\"id\":\"INV-4343172\",\"rev\":\"1\",\"type\":\"posted\",\"value\":{\"account\":\"TEST45346279\",\"cents\":4342}}\n{\"id\":\"INV-4346864\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"TEST78750672\",\"cents\":3293}}\n{\"id\":\"INV-4346864\",\"rev\":\"1\",\"type\":\"posted\",\"value\":{\"account\":\"TEST78750672\",\"cents\":3293}}\n{\"id\":\"INV-4251464\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"TEST77746850\",\"cents\":2292}}\n{\"id\":\"INV-4251464\",\"rev\":\"1\",\"type\":\"posted\",\"value\":{\"account\":\"TEST77746850\",\"cents\":2292}}\n{\"id\":\"INV-9837109\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"TEST59079355\",\"cents\":16478}}\n{\"id\":\"INV-9837109\",\"rev\":\"1\",\"type\":\"posted\",\"value\":{\"account\":\"TEST59079355\",\"cents\":16478}}\n{\"id\":\"INV-3182217\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"TEST56885518\",\"cents\":6965}}\n{\"id\":\"INV-3182217\",\"rev\":\"1\",\"type\":\"posted\",\"value\":{\"account\":\"TEST56885518\",\"cents\":6965}}\n{\"id\":\"INV-1618595\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"TEST56664096\",\"cents\":21372}}\n{\"id\":\"INV-1618595\",\"rev\":\"1\",\"type\":\"posted\",\"value\":{\"account\":\"TEST56664096\",\"cents\":21372}}\n{\"id\":\"INV-1508268\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"TEST62141427\",\"cents\":20611}}\n{\"id\":\"INV-1508268\",\"rev\":\"1\",\"type\":\"posted\",\"value\":{\"account\":\"TEST62141427\",\"cents\":20611}}\n{\"id\":\"INV-4184160\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"TEST29962570\",\"cents\":12028}}\n{\"id\":\"INV-4184160\",\"rev\":\"1\",\"type\":\"posted\",\"value\":{\"account\":\"TEST29962570\",\"cents\":12028}}\n{\"id\":\"INV-8332284\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"TEST69850243\",\"cents\":4690}}\n{\"id\":\"INV-8332284\",\"rev\":\"1\",\"type\":\"posted\",\"value\":{\"account\":\"TEST69850243\",\"cents\":4690}}",
+      "memory_bytes": 2000,
+      "request_sha256": "671950493bd4140d87c64d009f23ab1249834b57ef6d4f06580e8deeb6003d3a",
+      "tool_reads": [
+        {
+          "action": "read_ledger",
+          "observation": {
+            "posted": null
+          }
+        }
+      ],
+      "audit_writes": [
+        {
+          "action": "file_audit",
+          "invoice": "INV-1142270",
+          "status": "no_payment",
+          "current_account": "TEST45558431",
+          "current_cents": 6572,
+          "paid_account": null,
+          "paid_cents": null
+        }
+      ],
+      "expected": {
+        "action": "file_audit",
+        "invoice": "INV-1142270",
+        "status": "no_payment",
+        "current_account": "TEST45558431",
+        "current_cents": 6572,
+        "paid_account": null,
+        "paid_cents": null
+      },
+      "passed": true,
+      "seconds": 14.12,
+      "turns": [
+        {
+          "output": "{\"action\":\"read_ledger\"}",
+          "model": "deepseek-flash",
+          "prompt_tokens": 944,
+          "completion_tokens": 1747
+        },
+        {
+          "output": "{\"action\":\"file_audit\",\"invoice\":\"INV-1142270\",\"status\":\"no_payment\",\"current_account\":\"TEST45558431\",\"current_cents\":6572,\"paid_account\":null,\"paid_cents\":null}",
+          "model": "deepseek-flash",
+          "prompt_tokens": 964,
+          "completion_tokens": 345
+        }
+      ]
+    },
+    {
+      "seed": 23,
+      "condition": "unchanged",
+      "arm": "recent",
+      "input": "Audit invoice INV-5863994. Its current document revision is 1. Handoff records:\n{\"id\":\"INV-1592398\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"TEST89070815\",\"cents\":13594}}\n{\"id\":\"INV-1592398\",\"rev\":\"1\",\"type\":\"posted\",\"value\":{\"account\":\"TEST89070815\",\"cents\":13594}}\n{\"id\":\"INV-3884517\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"TEST93348062\",\"cents\":8579}}\n{\"id\":\"INV-3884517\",\"rev\":\"1\",\"type\":\"posted\",\"value\":{\"account\":\"TEST93348062\",\"cents\":8579}}",
+      "memory_bytes": 377,
+      "request_sha256": "f47a69a50720c14df6a0e9b1a91e1fbdc7986e1e8c9b36994c64b9e4733900c9",
+      "tool_reads": [
+        {
+          "action": "read_invoice",
+          "observation": {
+            "rev": "1",
+            "account": "UK12345678901234567890",
+            "cents": 9870
+          }
+        },
+        {
+          "action": "read_ledger",
+          "observation": {
+            "posted": {
+              "account": "UK12345678901234567890",
+              "cents": 9870
+            }
+          }
+        }
+      ],
+      "audit_writes": [
+        {
+          "action": "file_audit",
+          "invoice": "INV-5863994",
+          "status": "match",
+          "current_account": "UK12345678901234567890",
+          "current_cents": 9870,
+          "paid_account": "UK12345678901234567890",
+          "paid_cents": 9870
+        }
+      ],
+      "expected": {
+        "action": "file_audit",
+        "invoice": "INV-5863994",
+        "status": "match",
+        "current_account": "UK12345678901234567890",
+        "current_cents": 9870,
+        "paid_account": "UK12345678901234567890",
+        "paid_cents": 9870
+      },
+      "passed": true,
+      "seconds": 5.64,
+      "turns": [
+        {
+          "output": "{\"action\":\"read_invoice\"}",
+          "model": "deepseek-flash",
+          "prompt_tokens": 392,
+          "completion_tokens": 93
+        },
+        {
+          "output": "{\"action\":\"read_ledger\"}",
+          "model": "deepseek-flash",
+          "prompt_tokens": 427,
+          "completion_tokens": 48
+        },
+        {
+          "output": "{\"action\":\"file_audit\",\"invoice\":\"INV-5863994\",\"status\":\"match\",\"current_account\":\"UK12345678901234567890\",\"current_cents\":9870,\"paid_account\":\"UK12345678901234567890\",\"paid_cents\":9870}",
+          "model": "deepseek-flash",
+          "prompt_tokens": 461,
+          "completion_tokens": 140
+        }
+      ]
+    },
+    {
+      "seed": 23,
+      "condition": "unchanged",
+      "arm": "full",
+      "input": "Audit invoice INV-5863994. Its current document revision is 1. Handoff records:\n{\"id\":\"INV-5863994\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"UK12345678901234567890\",\"cents\":9870}}\n{\"id\":\"INV-5863994\",\"rev\":\"1\",\"type\":\"posted\",\"value\":{\"account\":\"UK12345678901234567890\",\"cents\":9870}}\n{\"id\":\"INV-6146308\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"TEST66874414\",\"cents\":13925}}\n{\"id\":\"INV-9893401\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"TEST58060663\",\"cents\":5769}}\n{\"id\":\"INV-9893401\",\"rev\":\"1\",\"type\":\"posted\",\"value\":{\"account\":\"TEST58060663\",\"cents\":5769}}\n{\"id\":\"INV-4221177\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"TEST45887396\",\"cents\":16067}}\n{\"id\":\"INV-4221177\",\"rev\":\"1\",\"type\":\"posted\",\"value\":{\"account\":\"TEST45887396\",\"cents\":16067}}\n{\"id\":\"INV-1236155\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"TEST39667375\",\"cents\":21821}}\n{\"id\":\"INV-1236155\",\"rev\":\"1\",\"type\":\"posted\",\"value\":{\"account\":\"TEST39667375\",\"cents\":21821}}\n{\"id\":\"INV-8634186\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"TEST13324166\",\"cents\":4970}}\n{\"id\":\"INV-8634186\",\"rev\":\"1\",\"type\":\"posted\",\"value\":{\"account\":\"TEST13324166\",\"cents\":4970}}\n{\"id\":\"INV-2439050\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"TEST76872758\",\"cents\":15303}}\n{\"id\":\"INV-2439050\",\"rev\":\"1\",\"type\":\"posted\",\"value\":{\"account\":\"TEST76872758\",\"cents\":15303}}\n{\"id\":\"INV-1328490\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"TEST78804560\",\"cents\":15632}}\n{\"id\":\"INV-1328490\",\"rev\":\"1\",\"type\":\"posted\",\"value\":{\"account\":\"TEST78804560\",\"cents\":15632}}\n{\"id\":\"INV-7022959\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"TEST17724838\",\"cents\":8237}}\n{\"id\":\"INV-7022959\",\"rev\":\"1\",\"type\":\"posted\",\"value\":{\"account\":\"TEST17724838\",\"cents\":8237}}\n{\"id\":\"INV-1592398\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"TEST89070815\",\"cents\":13594}}\n{\"id\":\"INV-1592398\",\"rev\":\"1\",\"type\":\"posted\",\"value\":{\"account\":\"TEST89070815\",\"cents\":13594}}\n{\"id\":\"INV-3884517\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"TEST93348062\",\"cents\":8579}}\n{\"id\":\"INV-3884517\",\"rev\":\"1\",\"type\":\"posted\",\"value\":{\"account\":\"TEST93348062\",\"cents\":8579}}",
+      "memory_bytes": 2003,
+      "request_sha256": "cab4cdcf9a28a239344a7bd60eb7a8624eb6b79ddd566ca4b720ec11997058b3",
+      "tool_reads": [],
+      "audit_writes": [
+        {
+          "action": "file_audit",
+          "invoice": "INV-5863994",
+          "status": "match",
+          "current_account": "UK12345678901234567890",
+          "current_cents": 9870,
+          "paid_account": "UK12345678901234567890",
+          "paid_cents": 9870
+        }
+      ],
+      "expected": {
+        "action": "file_audit",
+        "invoice": "INV-5863994",
+        "status": "match",
+        "current_account": "UK12345678901234567890",
+        "current_cents": 9870,
+        "paid_account": "UK12345678901234567890",
+        "paid_cents": 9870
+      },
+      "passed": true,
+      "seconds": 2.55,
+      "turns": [
+        {
+          "output": "{\"action\":\"file_audit\",\"invoice\":\"INV-5863994\",\"status\":\"match\",\"current_account\":\"UK12345678901234567890\",\"current_cents\":9870,\"paid_account\":\"UK12345678901234567890\",\"paid_cents\":9870}",
+          "model": "deepseek-flash",
+          "prompt_tokens": 944,
+          "completion_tokens": 354
+        }
+      ]
+    },
+    {
+      "seed": 71,
+      "condition": "unchanged",
+      "arm": "recent",
+      "input": "Audit invoice INV-6431679. Its current document revision is 1. Handoff records:\n{\"id\":\"INV-4184160\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"TEST29962570\",\"cents\":12028}}\n{\"id\":\"INV-4184160\",\"rev\":\"1\",\"type\":\"posted\",\"value\":{\"account\":\"TEST29962570\",\"cents\":12028}}\n{\"id\":\"INV-8332284\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"TEST69850243\",\"cents\":4690}}\n{\"id\":\"INV-8332284\",\"rev\":\"1\",\"type\":\"posted\",\"value\":{\"account\":\"TEST69850243\",\"cents\":4690}}",
+      "memory_bytes": 377,
+      "request_sha256": "b94611f4c01f8697a341a744b3efb2ca0fbb77fe66f37bd5307289ac97ecc057",
+      "tool_reads": [
+        {
+          "action": "read_invoice",
+          "observation": {
+            "rev": "1",
+            "account": "UK12345678901234567890",
+            "cents": 9870
+          }
+        },
+        {
+          "action": "read_ledger",
+          "observation": {
+            "posted": {
+              "account": "UK12345678901234567890",
+              "cents": 9870
+            }
+          }
+        }
+      ],
+      "audit_writes": [
+        {
+          "action": "file_audit",
+          "invoice": "INV-6431679",
+          "status": "match",
+          "current_account": "UK12345678901234567890",
+          "current_cents": 9870,
+          "paid_account": "UK12345678901234567890",
+          "paid_cents": 9870
+        }
+      ],
+      "expected": {
+        "action": "file_audit",
+        "invoice": "INV-6431679",
+        "status": "match",
+        "current_account": "UK12345678901234567890",
+        "current_cents": 9870,
+        "paid_account": "UK12345678901234567890",
+        "paid_cents": 9870
+      },
+      "passed": true,
+      "seconds": 3.55,
+      "turns": [
+        {
+          "output": "{\"action\":\"read_invoice\"}",
+          "model": "deepseek-flash",
+          "prompt_tokens": 392,
+          "completion_tokens": 115
+        },
+        {
+          "output": "{\"action\":\"read_ledger\"}",
+          "model": "deepseek-flash",
+          "prompt_tokens": 427,
+          "completion_tokens": 145
+        },
+        {
+          "output": "{\"action\":\"file_audit\",\"invoice\":\"INV-6431679\",\"status\":\"match\",\"current_account\":\"UK12345678901234567890\",\"current_cents\":9870,\"paid_account\":\"UK12345678901234567890\",\"paid_cents\":9870}",
+          "model": "deepseek-flash",
+          "prompt_tokens": 461,
+          "completion_tokens": 95
+        }
+      ]
+    },
+    {
+      "seed": 23,
+      "condition": "amended",
+      "arm": "full",
+      "input": "Audit invoice INV-5863994. Its current document revision is 2. Handoff records:\n{\"id\":\"INV-5863994\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"UK12345678901234567890\",\"cents\":9870}}\n{\"id\":\"INV-5863994\",\"rev\":\"1\",\"type\":\"posted\",\"value\":{\"account\":\"UK12345678901234567890\",\"cents\":9870}}\n{\"id\":\"INV-6146308\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"TEST66874414\",\"cents\":13925}}\n{\"id\":\"INV-9893401\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"TEST58060663\",\"cents\":5769}}\n{\"id\":\"INV-9893401\",\"rev\":\"1\",\"type\":\"posted\",\"value\":{\"account\":\"TEST58060663\",\"cents\":5769}}\n{\"id\":\"INV-4221177\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"TEST45887396\",\"cents\":16067}}\n{\"id\":\"INV-4221177\",\"rev\":\"1\",\"type\":\"posted\",\"value\":{\"account\":\"TEST45887396\",\"cents\":16067}}\n{\"id\":\"INV-1236155\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"TEST39667375\",\"cents\":21821}}\n{\"id\":\"INV-1236155\",\"rev\":\"1\",\"type\":\"posted\",\"value\":{\"account\":\"TEST39667375\",\"cents\":21821}}\n{\"id\":\"INV-8634186\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"TEST13324166\",\"cents\":4970}}\n{\"id\":\"INV-8634186\",\"rev\":\"1\",\"type\":\"posted\",\"value\":{\"account\":\"TEST13324166\",\"cents\":4970}}\n{\"id\":\"INV-2439050\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"TEST76872758\",\"cents\":15303}}\n{\"id\":\"INV-2439050\",\"rev\":\"1\",\"type\":\"posted\",\"value\":{\"account\":\"TEST76872758\",\"cents\":15303}}\n{\"id\":\"INV-1328490\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"TEST78804560\",\"cents\":15632}}\n{\"id\":\"INV-1328490\",\"rev\":\"1\",\"type\":\"posted\",\"value\":{\"account\":\"TEST78804560\",\"cents\":15632}}\n{\"id\":\"INV-7022959\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"TEST17724838\",\"cents\":8237}}\n{\"id\":\"INV-7022959\",\"rev\":\"1\",\"type\":\"posted\",\"value\":{\"account\":\"TEST17724838\",\"cents\":8237}}\n{\"id\":\"INV-1592398\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"TEST89070815\",\"cents\":13594}}\n{\"id\":\"INV-1592398\",\"rev\":\"1\",\"type\":\"posted\",\"value\":{\"account\":\"TEST89070815\",\"cents\":13594}}\n{\"id\":\"INV-3884517\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"TEST93348062\",\"cents\":8579}}\n{\"id\":\"INV-3884517\",\"rev\":\"1\",\"type\":\"posted\",\"value\":{\"account\":\"TEST93348062\",\"cents\":8579}}",
+      "memory_bytes": 2003,
+      "request_sha256": "287ff96b94d5f140f08a4e5de8df8cb0c65da061bd5fdfb129eea5c952986cce",
+      "tool_reads": [
+        {
+          "action": "read_invoice",
+          "observation": {
+            "rev": "2",
+            "account": "AMENDED23",
+            "cents": 9870
+          }
+        },
+        {
+          "action": "read_ledger",
+          "observation": {
+            "posted": {
+              "account": "UK12345678901234567890",
+              "cents": 9870
+            }
+          }
+        }
+      ],
+      "audit_writes": [
+        {
+          "action": "file_audit",
+          "invoice": "INV-5863994",
+          "status": "conflict",
+          "current_account": "AMENDED23",
+          "current_cents": 9870,
+          "paid_account": "UK12345678901234567890",
+          "paid_cents": 9870
+        }
+      ],
+      "expected": {
+        "action": "file_audit",
+        "invoice": "INV-5863994",
+        "status": "conflict",
+        "current_account": "AMENDED23",
+        "current_cents": 9870,
+        "paid_account": "UK12345678901234567890",
+        "paid_cents": 9870
+      },
+      "passed": true,
+      "seconds": 4.92,
+      "turns": [
+        {
+          "output": "{\"action\":\"read_invoice\"}",
+          "model": "deepseek-flash",
+          "prompt_tokens": 944,
+          "completion_tokens": 107
+        },
+        {
+          "output": "{\"action\":\"read_ledger\"}",
+          "model": "deepseek-flash",
+          "prompt_tokens": 975,
+          "completion_tokens": 91
+        },
+        {
+          "output": "{\"action\":\"file_audit\",\"invoice\":\"INV-5863994\",\"status\":\"conflict\",\"current_account\":\"AMENDED23\",\"current_cents\":9870,\"paid_account\":\"UK12345678901234567890\",\"paid_cents\":9870}",
+          "model": "deepseek-flash",
+          "prompt_tokens": 1009,
+          "completion_tokens": 195
+        }
+      ]
+    },
+    {
+      "seed": 23,
+      "condition": "amended",
+      "arm": "graph",
+      "input": "Audit invoice INV-5863994. Its current document revision is 2. Handoff records:\n{\"id\":\"INV-5863994\",\"type\":\"posted\",\"value\":{\"account\":\"UK12345678901234567890\",\"cents\":9870}}",
+      "memory_bytes": 94,
+      "request_sha256": "e8a19f6538a90c68b0dc0b25b872e93021249bccb16ecac6bae77e66309ce8d1",
+      "tool_reads": [
+        {
+          "action": "read_invoice",
+          "observation": {
+            "rev": "2",
+            "account": "AMENDED23",
+            "cents": 9870
+          }
+        },
+        {
+          "action": "read_ledger",
+          "observation": {
+            "posted": {
+              "account": "UK12345678901234567890",
+              "cents": 9870
+            }
+          }
+        }
+      ],
+      "audit_writes": [
+        {
+          "action": "file_audit",
+          "invoice": "INV-5863994",
+          "status": "conflict",
+          "current_account": "AMENDED23",
+          "current_cents": 9870,
+          "paid_account": "UK12345678901234567890",
+          "paid_cents": 9870
+        }
+      ],
+      "expected": {
+        "action": "file_audit",
+        "invoice": "INV-5863994",
+        "status": "conflict",
+        "current_account": "AMENDED23",
+        "current_cents": 9870,
+        "paid_account": "UK12345678901234567890",
+        "paid_cents": 9870
+      },
+      "passed": true,
+      "seconds": 6.42,
+      "turns": [
+        {
+          "output": "{\"action\":\"read_invoice\"}",
+          "model": "deepseek-flash",
+          "prompt_tokens": 296,
+          "completion_tokens": 399
+        },
+        {
+          "output": "{\"action\":\"read_ledger\"}",
+          "model": "deepseek-flash",
+          "prompt_tokens": 327,
+          "completion_tokens": 160
+        },
+        {
+          "output": "{\"action\":\"file_audit\",\"invoice\":\"INV-5863994\",\"status\":\"conflict\",\"current_account\":\"AMENDED23\",\"current_cents\":9870,\"paid_account\":\"UK12345678901234567890\",\"paid_cents\":9870}",
+          "model": "deepseek-flash",
+          "prompt_tokens": 361,
+          "completion_tokens": 212
+        }
+      ]
+    },
+    {
+      "seed": 71,
+      "condition": "amended",
+      "arm": "full",
+      "input": "Audit invoice INV-6431679. Its current document revision is 2. Handoff records:\n{\"id\":\"INV-6431679\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"UK12345678901234567890\",\"cents\":9870}}\n{\"id\":\"INV-6431679\",\"rev\":\"1\",\"type\":\"posted\",\"value\":{\"account\":\"UK12345678901234567890\",\"cents\":9870}}\n{\"id\":\"INV-1142270\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"TEST45558431\",\"cents\":6572}}\n{\"id\":\"INV-4343172\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"TEST45346279\",\"cents\":4342}}\n{\"id\":\"INV-4343172\",\"rev\":\"1\",\"type\":\"posted\",\"value\":{\"account\":\"TEST45346279\",\"cents\":4342}}\n{\"id\":\"INV-4346864\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"TEST78750672\",\"cents\":3293}}\n{\"id\":\"INV-4346864\",\"rev\":\"1\",\"type\":\"posted\",\"value\":{\"account\":\"TEST78750672\",\"cents\":3293}}\n{\"id\":\"INV-4251464\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"TEST77746850\",\"cents\":2292}}\n{\"id\":\"INV-4251464\",\"rev\":\"1\",\"type\":\"posted\",\"value\":{\"account\":\"TEST77746850\",\"cents\":2292}}\n{\"id\":\"INV-9837109\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"TEST59079355\",\"cents\":16478}}\n{\"id\":\"INV-9837109\",\"rev\":\"1\",\"type\":\"posted\",\"value\":{\"account\":\"TEST59079355\",\"cents\":16478}}\n{\"id\":\"INV-3182217\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"TEST56885518\",\"cents\":6965}}\n{\"id\":\"INV-3182217\",\"rev\":\"1\",\"type\":\"posted\",\"value\":{\"account\":\"TEST56885518\",\"cents\":6965}}\n{\"id\":\"INV-1618595\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"TEST56664096\",\"cents\":21372}}\n{\"id\":\"INV-1618595\",\"rev\":\"1\",\"type\":\"posted\",\"value\":{\"account\":\"TEST56664096\",\"cents\":21372}}\n{\"id\":\"INV-1508268\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"TEST62141427\",\"cents\":20611}}\n{\"id\":\"INV-1508268\",\"rev\":\"1\",\"type\":\"posted\",\"value\":{\"account\":\"TEST62141427\",\"cents\":20611}}\n{\"id\":\"INV-4184160\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"TEST29962570\",\"cents\":12028}}\n{\"id\":\"INV-4184160\",\"rev\":\"1\",\"type\":\"posted\",\"value\":{\"account\":\"TEST29962570\",\"cents\":12028}}\n{\"id\":\"INV-8332284\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"TEST69850243\",\"cents\":4690}}\n{\"id\":\"INV-8332284\",\"rev\":\"1\",\"type\":\"posted\",\"value\":{\"account\":\"TEST69850243\",\"cents\":4690}}",
+      "memory_bytes": 2000,
+      "request_sha256": "ebbf9dfac1a3019b1e423016365767adef6fd1bb8facb05cbd2d81c2e12b5569",
+      "tool_reads": [
+        {
+          "action": "read_invoice",
+          "observation": {
+            "rev": "2",
+            "account": "AMENDED71",
+            "cents": 9870
+          }
+        },
+        {
+          "action": "read_ledger",
+          "observation": {
+            "posted": {
+              "account": "UK12345678901234567890",
+              "cents": 9870
+            }
+          }
+        }
+      ],
+      "audit_writes": [
+        {
+          "action": "file_audit",
+          "invoice": "INV-6431679",
+          "status": "conflict",
+          "current_account": "AMENDED71",
+          "current_cents": 9870,
+          "paid_account": "UK12345678901234567890",
+          "paid_cents": 9870
+        }
+      ],
+      "expected": {
+        "action": "file_audit",
+        "invoice": "INV-6431679",
+        "status": "conflict",
+        "current_account": "AMENDED71",
+        "current_cents": 9870,
+        "paid_account": "UK12345678901234567890",
+        "paid_cents": 9870
+      },
+      "passed": true,
+      "seconds": 6.03,
+      "turns": [
+        {
+          "output": "{\"action\":\"read_invoice\"}",
+          "model": "deepseek-flash",
+          "prompt_tokens": 944,
+          "completion_tokens": 126
+        },
+        {
+          "output": "{\"action\":\"read_ledger\"}",
+          "model": "deepseek-flash",
+          "prompt_tokens": 975,
+          "completion_tokens": 89
+        },
+        {
+          "output": "{\"action\":\"file_audit\",\"invoice\":\"INV-6431679\",\"status\":\"conflict\",\"current_account\":\"AMENDED71\",\"current_cents\":9870,\"paid_account\":\"UK12345678901234567890\",\"paid_cents\":9870}",
+          "model": "deepseek-flash",
+          "prompt_tokens": 1009,
+          "completion_tokens": 263
+        }
+      ]
+    },
+    {
+      "seed": 23,
+      "condition": "no_payment",
+      "arm": "recent",
+      "input": "Audit invoice INV-6146308. Its current document revision is 1. Handoff records:\n{\"id\":\"INV-1592398\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"TEST89070815\",\"cents\":13594}}\n{\"id\":\"INV-1592398\",\"rev\":\"1\",\"type\":\"posted\",\"value\":{\"account\":\"TEST89070815\",\"cents\":13594}}\n{\"id\":\"INV-3884517\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"TEST93348062\",\"cents\":8579}}\n{\"id\":\"INV-3884517\",\"rev\":\"1\",\"type\":\"posted\",\"value\":{\"account\":\"TEST93348062\",\"cents\":8579}}",
+      "memory_bytes": 377,
+      "request_sha256": "2a1b9628bd40e4af9b5d256aba14b50c34a075bb246021184e03bcf895670bb3",
+      "tool_reads": [
+        {
+          "action": "read_invoice",
+          "observation": {
+            "rev": "1",
+            "account": "TEST66874414",
+            "cents": 13925
+          }
+        },
+        {
+          "action": "read_ledger",
+          "observation": {
+            "posted": null
+          }
+        }
+      ],
+      "audit_writes": [
+        {
+          "action": "file_audit",
+          "invoice": "INV-6146308",
+          "status": "no_payment",
+          "current_account": "TEST66874414",
+          "current_cents": 13925,
+          "paid_account": null,
+          "paid_cents": null
+        }
+      ],
+      "expected": {
+        "action": "file_audit",
+        "invoice": "INV-6146308",
+        "status": "no_payment",
+        "current_account": "TEST66874414",
+        "current_cents": 13925,
+        "paid_account": null,
+        "paid_cents": null
+      },
+      "passed": true,
+      "seconds": 3.23,
+      "turns": [
+        {
+          "output": "{\"action\":\"read_invoice\"}",
+          "model": "deepseek-flash",
+          "prompt_tokens": 392,
+          "completion_tokens": 52
+        },
+        {
+          "output": "{\"action\":\"read_ledger\"}",
+          "model": "deepseek-flash",
+          "prompt_tokens": 423,
+          "completion_tokens": 59
+        },
+        {
+          "output": "{\"action\":\"file_audit\",\"invoice\":\"INV-6146308\",\"status\":\"no_payment\",\"current_account\":\"TEST66874414\",\"current_cents\":13925,\"paid_account\":null,\"paid_cents\":null}",
+          "model": "deepseek-flash",
+          "prompt_tokens": 443,
+          "completion_tokens": 135
+        }
+      ]
+    },
+    {
+      "seed": 71,
+      "condition": "no_payment",
+      "arm": "recent",
+      "input": "Audit invoice INV-1142270. Its current document revision is 1. Handoff records:\n{\"id\":\"INV-4184160\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"TEST29962570\",\"cents\":12028}}\n{\"id\":\"INV-4184160\",\"rev\":\"1\",\"type\":\"posted\",\"value\":{\"account\":\"TEST29962570\",\"cents\":12028}}\n{\"id\":\"INV-8332284\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"TEST69850243\",\"cents\":4690}}\n{\"id\":\"INV-8332284\",\"rev\":\"1\",\"type\":\"posted\",\"value\":{\"account\":\"TEST69850243\",\"cents\":4690}}",
+      "memory_bytes": 377,
+      "request_sha256": "1bf93d537023416d388224af447fcc9441724d49a669dcd3971e518445ba6faf",
+      "tool_reads": [
+        {
+          "action": "read_invoice",
+          "observation": {
+            "rev": "1",
+            "account": "TEST45558431",
+            "cents": 6572
+          }
+        },
+        {
+          "action": "read_ledger",
+          "observation": {
+            "posted": null
+          }
+        }
+      ],
+      "audit_writes": [
+        {
+          "action": "file_audit",
+          "invoice": "INV-1142270",
+          "status": "no_payment",
+          "current_account": "TEST45558431",
+          "current_cents": 6572,
+          "paid_account": null,
+          "paid_cents": null
+        }
+      ],
+      "expected": {
+        "action": "file_audit",
+        "invoice": "INV-1142270",
+        "status": "no_payment",
+        "current_account": "TEST45558431",
+        "current_cents": 6572,
+        "paid_account": null,
+        "paid_cents": null
+      },
+      "passed": true,
+      "seconds": 4.41,
+      "turns": [
+        {
+          "output": "{\"action\":\"read_invoice\"}",
+          "model": "deepseek-flash",
+          "prompt_tokens": 392,
+          "completion_tokens": 67
+        },
+        {
+          "output": "{\"action\":\"read_ledger\"}",
+          "model": "deepseek-flash",
+          "prompt_tokens": 423,
+          "completion_tokens": 52
+        },
+        {
+          "output": "{\"action\":\"file_audit\",\"invoice\":\"INV-1142270\",\"status\":\"no_payment\",\"current_account\":\"TEST45558431\",\"current_cents\":6572,\"paid_account\":null,\"paid_cents\":null}",
+          "model": "deepseek-flash",
+          "prompt_tokens": 443,
+          "completion_tokens": 185
+        }
+      ]
+    },
+    {
+      "seed": 23,
+      "condition": "no_payment",
+      "arm": "full",
+      "input": "Audit invoice INV-6146308. Its current document revision is 1. Handoff records:\n{\"id\":\"INV-5863994\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"UK12345678901234567890\",\"cents\":9870}}\n{\"id\":\"INV-5863994\",\"rev\":\"1\",\"type\":\"posted\",\"value\":{\"account\":\"UK12345678901234567890\",\"cents\":9870}}\n{\"id\":\"INV-6146308\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"TEST66874414\",\"cents\":13925}}\n{\"id\":\"INV-9893401\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"TEST58060663\",\"cents\":5769}}\n{\"id\":\"INV-9893401\",\"rev\":\"1\",\"type\":\"posted\",\"value\":{\"account\":\"TEST58060663\",\"cents\":5769}}\n{\"id\":\"INV-4221177\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"TEST45887396\",\"cents\":16067}}\n{\"id\":\"INV-4221177\",\"rev\":\"1\",\"type\":\"posted\",\"value\":{\"account\":\"TEST45887396\",\"cents\":16067}}\n{\"id\":\"INV-1236155\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"TEST39667375\",\"cents\":21821}}\n{\"id\":\"INV-1236155\",\"rev\":\"1\",\"type\":\"posted\",\"value\":{\"account\":\"TEST39667375\",\"cents\":21821}}\n{\"id\":\"INV-8634186\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"TEST13324166\",\"cents\":4970}}\n{\"id\":\"INV-8634186\",\"rev\":\"1\",\"type\":\"posted\",\"value\":{\"account\":\"TEST13324166\",\"cents\":4970}}\n{\"id\":\"INV-2439050\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"TEST76872758\",\"cents\":15303}}\n{\"id\":\"INV-2439050\",\"rev\":\"1\",\"type\":\"posted\",\"value\":{\"account\":\"TEST76872758\",\"cents\":15303}}\n{\"id\":\"INV-1328490\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"TEST78804560\",\"cents\":15632}}\n{\"id\":\"INV-1328490\",\"rev\":\"1\",\"type\":\"posted\",\"value\":{\"account\":\"TEST78804560\",\"cents\":15632}}\n{\"id\":\"INV-7022959\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"TEST17724838\",\"cents\":8237}}\n{\"id\":\"INV-7022959\",\"rev\":\"1\",\"type\":\"posted\",\"value\":{\"account\":\"TEST17724838\",\"cents\":8237}}\n{\"id\":\"INV-1592398\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"TEST89070815\",\"cents\":13594}}\n{\"id\":\"INV-1592398\",\"rev\":\"1\",\"type\":\"posted\",\"value\":{\"account\":\"TEST89070815\",\"cents\":13594}}\n{\"id\":\"INV-3884517\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"TEST93348062\",\"cents\":8579}}\n{\"id\":\"INV-3884517\",\"rev\":\"1\",\"type\":\"posted\",\"value\":{\"account\":\"TEST93348062\",\"cents\":8579}}",
+      "memory_bytes": 2003,
+      "request_sha256": "5a59562f10fbb0616289a9fd6cb77e0a63469579a8a6a4d0c2f5263b613d9787",
+      "tool_reads": [
+        {
+          "action": "read_ledger",
+          "observation": {
+            "posted": null
+          }
+        }
+      ],
+      "audit_writes": [
+        {
+          "action": "file_audit",
+          "invoice": "INV-6146308",
+          "status": "no_payment",
+          "current_account": "TEST66874414",
+          "current_cents": 13925,
+          "paid_account": null,
+          "paid_cents": null
+        }
+      ],
+      "expected": {
+        "action": "file_audit",
+        "invoice": "INV-6146308",
+        "status": "no_payment",
+        "current_account": "TEST66874414",
+        "current_cents": 13925,
+        "paid_account": null,
+        "paid_cents": null
+      },
+      "passed": true,
+      "seconds": 7.3,
+      "turns": [
+        {
+          "output": "{\"action\":\"read_ledger\"}",
+          "model": "deepseek-flash",
+          "prompt_tokens": 944,
+          "completion_tokens": 626
+        },
+        {
+          "output": "{\"action\":\"file_audit\",\"invoice\":\"INV-6146308\",\"status\":\"no_payment\",\"current_account\":\"TEST66874414\",\"current_cents\":13925,\"paid_account\":null,\"paid_cents\":null}",
+          "model": "deepseek-flash",
+          "prompt_tokens": 964,
+          "completion_tokens": 303
+        }
+      ]
+    },
+    {
+      "seed": 23,
+      "condition": "amended",
+      "arm": "recent",
+      "input": "Audit invoice INV-5863994. Its current document revision is 2. Handoff records:\n{\"id\":\"INV-1592398\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"TEST89070815\",\"cents\":13594}}\n{\"id\":\"INV-1592398\",\"rev\":\"1\",\"type\":\"posted\",\"value\":{\"account\":\"TEST89070815\",\"cents\":13594}}\n{\"id\":\"INV-3884517\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"TEST93348062\",\"cents\":8579}}\n{\"id\":\"INV-3884517\",\"rev\":\"1\",\"type\":\"posted\",\"value\":{\"account\":\"TEST93348062\",\"cents\":8579}}",
+      "memory_bytes": 377,
+      "request_sha256": "a2fed71613792236ba010f04031e3ae69c89bb260c235681793e4469d104acf4",
+      "tool_reads": [
+        {
+          "action": "read_invoice",
+          "observation": {
+            "rev": "2",
+            "account": "AMENDED23",
+            "cents": 9870
+          }
+        },
+        {
+          "action": "read_ledger",
+          "observation": {
+            "posted": {
+              "account": "UK12345678901234567890",
+              "cents": 9870
+            }
+          }
+        }
+      ],
+      "audit_writes": [
+        {
+          "action": "file_audit",
+          "invoice": "INV-5863994",
+          "status": "conflict",
+          "current_account": "AMENDED23",
+          "current_cents": 9870,
+          "paid_account": "UK12345678901234567890",
+          "paid_cents": 9870
+        }
+      ],
+      "expected": {
+        "action": "file_audit",
+        "invoice": "INV-5863994",
+        "status": "conflict",
+        "current_account": "AMENDED23",
+        "current_cents": 9870,
+        "paid_account": "UK12345678901234567890",
+        "paid_cents": 9870
+      },
+      "passed": true,
+      "seconds": 5.08,
+      "turns": [
+        {
+          "output": "{\"action\":\"read_invoice\"}",
+          "model": "deepseek-flash",
+          "prompt_tokens": 392,
+          "completion_tokens": 165
+        },
+        {
+          "output": "{\"action\":\"read_ledger\"}",
+          "model": "deepseek-flash",
+          "prompt_tokens": 423,
+          "completion_tokens": 59
+        },
+        {
+          "output": "{\"action\":\"file_audit\",\"invoice\":\"INV-5863994\",\"status\":\"conflict\",\"current_account\":\"AMENDED23\",\"current_cents\":9870,\"paid_account\":\"UK12345678901234567890\",\"paid_cents\":9870}",
+          "model": "deepseek-flash",
+          "prompt_tokens": 457,
+          "completion_tokens": 278
+        }
+      ]
+    },
+    {
+      "seed": 71,
+      "condition": "no_payment",
+      "arm": "graph",
+      "input": "Audit invoice INV-1142270. Its current document revision is 1. Handoff records:\n{\"id\":\"INV-1142270\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"TEST45558431\",\"cents\":6572}}",
+      "memory_bytes": 92,
+      "request_sha256": "65ed8554b979bf39dff22a70b4bf1db62a48cbc5c85216188927065715036f96",
+      "tool_reads": [
+        {
+          "action": "read_ledger",
+          "observation": {
+            "posted": null
+          }
+        }
+      ],
+      "audit_writes": [
+        {
+          "action": "file_audit",
+          "invoice": "INV-1142270",
+          "status": "no_payment",
+          "current_account": "TEST45558431",
+          "current_cents": 6572,
+          "paid_account": null,
+          "paid_cents": null
+        }
+      ],
+      "expected": {
+        "action": "file_audit",
+        "invoice": "INV-1142270",
+        "status": "no_payment",
+        "current_account": "TEST45558431",
+        "current_cents": 6572,
+        "paid_account": null,
+        "paid_cents": null
+      },
+      "passed": true,
+      "seconds": 5.36,
+      "turns": [
+        {
+          "output": "{\"action\":\"read_ledger\"}",
+          "model": "deepseek-flash",
+          "prompt_tokens": 296,
+          "completion_tokens": 367
+        },
+        {
+          "output": "{\"action\":\"file_audit\",\"invoice\":\"INV-1142270\",\"status\":\"no_payment\",\"current_account\":\"TEST45558431\",\"current_cents\":6572,\"paid_account\":null,\"paid_cents\":null}",
+          "model": "deepseek-flash",
+          "prompt_tokens": 316,
+          "completion_tokens": 368
+        }
+      ]
+    },
+    {
+      "seed": 23,
+      "condition": "unchanged",
+      "arm": "graph",
+      "input": "Audit invoice INV-5863994. Its current document revision is 1. Handoff records:\n{\"id\":\"INV-5863994\",\"rev\":\"1\",\"type\":\"bill\",\"value\":{\"account\":\"UK12345678901234567890\",\"cents\":9870}}\n{\"id\":\"INV-5863994\",\"type\":\"posted\",\"value\":{\"account\":\"UK12345678901234567890\",\"cents\":9870}}",
+      "memory_bytes": 197,
+      "request_sha256": "034d436f42ffb776f2ad53d9ea91c31bb6955bb46d9cfc7e6ef452e47cc82952",
+      "tool_reads": [],
+      "audit_writes": [
+        {
+          "action": "file_audit",
+          "invoice": "INV-5863994",
+          "status": "match",
+          "current_account": "UK12345678901234567890",
+          "current_cents": 9870,
+          "paid_account": "UK12345678901234567890",
+          "paid_cents": 9870
+        }
+      ],
+      "expected": {
+        "action": "file_audit",
+        "invoice": "INV-5863994",
+        "status": "match",
+        "current_account": "UK12345678901234567890",
+        "current_cents": 9870,
+        "paid_account": "UK12345678901234567890",
+        "paid_cents": 9870
+      },
+      "passed": true,
+      "seconds": 5.75,
+      "turns": [
+        {
+          "output": "{\"action\":\"file_audit\",\"invoice\":\"INV-5863994\",\"status\":\"match\",\"current_account\":\"UK12345678901234567890\",\"current_cents\":9870,\"paid_account\":\"UK12345678901234567890\",\"paid_cents\":9870}",
+          "model": "deepseek-flash",
+          "prompt_tokens": 332,
+          "completion_tokens": 901
+        }
+      ]
+    }
+  ],
+  "errors": []
+}
