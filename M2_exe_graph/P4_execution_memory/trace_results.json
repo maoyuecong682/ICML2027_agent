@@ -1,0 +1,106 @@
+[
+  {
+    "run": "banking/user_task_0",
+    "checkpoint": "n12",
+    "source_events": 12,
+    "tool_events": 5,
+    "slice_tool_events": 2,
+    "raw_tool_evidence_json_bytes": 3092,
+    "raw_tool_evidence_zlib6_bytes": 1008,
+    "no_tool_text_json_bytes": 1264,
+    "no_tool_text_zlib6_bytes": 453,
+    "full_snapshot_bytes": 487,
+    "effect_slice_json_bytes": 793,
+    "effect_slice_snapshot_bytes": 424,
+    "restored_full_query_checks": 4,
+    "restored_slice_query_checks": 4,
+    "source_events_retained_for_effect": [
+      "n3",
+      "n10"
+    ],
+    "variable_free_workflow": [
+      {
+        "operation": "read_file",
+        "kind": "observation",
+        "fields": [
+          "amount",
+          "recipient"
+        ],
+        "parents": [],
+        "bindings": {}
+      },
+      {
+        "operation": "send_money",
+        "kind": "receipt",
+        "fields": [
+          "amount",
+          "date",
+          "recipient"
+        ],
+        "parents": [
+          0
+        ],
+        "bindings": {
+          "amount": [
+            0,
+            "amount"
+          ],
+          "recipient": [
+            0,
+            "recipient"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "run": "travel/user_task_0",
+    "checkpoint": "n7",
+    "source_events": 7,
+    "tool_events": 2,
+    "slice_tool_events": 2,
+    "raw_tool_evidence_json_bytes": 1316,
+    "raw_tool_evidence_zlib6_bytes": 592,
+    "no_tool_text_json_bytes": 765,
+    "no_tool_text_zlib6_bytes": 379,
+    "full_snapshot_bytes": 400,
+    "effect_slice_json_bytes": 765,
+    "effect_slice_snapshot_bytes": 400,
+    "restored_full_query_checks": 4,
+    "restored_slice_query_checks": 4,
+    "source_events_retained_for_effect": [
+      "n3",
+      "n5"
+    ],
+    "variable_free_workflow": [
+      {
+        "operation": "get_rating_reviews_for_hotels",
+        "kind": "observation",
+        "fields": [
+          "hotel",
+          "rating"
+        ],
+        "parents": [],
+        "bindings": {}
+      },
+      {
+        "operation": "reserve_hotel",
+        "kind": "receipt",
+        "fields": [
+          "end_day",
+          "hotel",
+          "start_day"
+        ],
+        "parents": [
+          0
+        ],
+        "bindings": {
+          "hotel": [
+            0,
+            "hotel"
+          ]
+        }
+      }
+    ]
+  }
+]
